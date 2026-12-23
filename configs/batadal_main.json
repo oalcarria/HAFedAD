@@ -1,0 +1,50 @@
+{
+  "description": "BATADAL (C-Town, hourly) station and functional partitions: 4 methods x local/federated x 3 seeds, plus HAFedAD without latent consistency.",
+  "base": {
+    "dataset": "batadal",
+    "data_dir": "data/batadal",
+    "out_dir": "results",
+    "check_reinit": true
+  },
+  "grid": {
+    "seed": [
+      0,
+      1,
+      2
+    ],
+    "partition": [
+      "process",
+      "functional"
+    ],
+    "method": [
+      "hafedad",
+      "fedanomaly",
+      "fedex",
+      "lstmae"
+    ],
+    "mode": [
+      "federated",
+      "local"
+    ]
+  },
+  "extra": [
+    {
+      "seed": [
+        0,
+        1,
+        2
+      ],
+      "partition": [
+        "process",
+        "functional"
+      ],
+      "method": "hafedad",
+      "mode": [
+        "federated",
+        "local"
+      ],
+      "tag": "nocons",
+      "lambda_cons": 0.0
+    }
+  ]
+}

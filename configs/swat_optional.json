@@ -1,0 +1,32 @@
+{
+  "description": "Optional, if compute remains: 40-round convergence check (seed 0, process partition, federated). Training windows with stride 5 (evaluation always stride 1).",
+  "base": {
+    "dataset": "swat",
+    "data_dir": "data/swat",
+    "out_dir": "results",
+    "train_stride": 5
+  },
+  "grid": {
+    "seed": [
+      0
+    ],
+    "partition": [
+      "process"
+    ],
+    "method": [
+      "hafedad",
+      "fedanomaly",
+      "fedex",
+      "lstmae"
+    ],
+    "mode": [
+      "federated"
+    ],
+    "rounds": [
+      40
+    ],
+    "tag": [
+      "r40"
+    ]
+  }
+}

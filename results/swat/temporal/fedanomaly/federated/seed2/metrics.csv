@@ -1,0 +1,2 @@
+dataset,partition,method,tag,mode,seed,client,n_features,eval_protocol,score_mode,n_prototypes,alpha,threshold,pa_precision,pa_recall,pa_f1,pw_precision,pw_recall,pw_f1,event_recall,delay_sec,auprc,alarm_rate
+swat,temporal,fedanomaly,,federated,2,global,51,persistent,reconstruction,,,1.2157644033432007,0.16142357698690168,0.9171747130224639,0.27452968221697366,0.15948712980008398,0.9040845096208417,0.27114270104955096,0.7428571428571429,15.076923076923077,0.7264511581167231,0.6881905409640402

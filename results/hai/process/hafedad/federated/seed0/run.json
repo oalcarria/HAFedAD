@@ -1,0 +1,198 @@
+{
+  "config": {
+    "dataset": "hai",
+    "data_dir": "data/hai-21.03",
+    "partition": "process",
+    "method": "hafedad",
+    "mode": "federated",
+    "seed": 0,
+    "tag": "",
+    "n_clients": 4,
+    "win": null,
+    "train_stride": 5,
+    "rounds": 20,
+    "local_epochs": 1,
+    "batch": 64,
+    "lr": 0.001,
+    "beta": 1.0,
+    "lambda_cons": 0.1,
+    "hidden": 64,
+    "z_dim": 16,
+    "q": 0.995,
+    "val_fraction": 0.15,
+    "val_subsample": 10,
+    "m_grid": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8
+    ],
+    "alpha_grid": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "device": "auto",
+    "out_dir": "results",
+    "checkpoint": true,
+    "max_train_windows": null,
+    "threads": 0,
+    "check_reinit": false
+  },
+  "win": 60,
+  "device": "cuda",
+  "device_name": "Tesla T4",
+  "clients": {
+    "P1": [
+      "P1_B2004",
+      "P1_B2016",
+      "P1_B3004",
+      "P1_B3005",
+      "P1_B4002",
+      "P1_B4005",
+      "P1_B400B",
+      "P1_B4022",
+      "P1_FCV01D",
+      "P1_FCV01Z",
+      "P1_FCV02D",
+      "P1_FCV02Z",
+      "P1_FCV03D",
+      "P1_FCV03Z",
+      "P1_FT01",
+      "P1_FT01Z",
+      "P1_FT02",
+      "P1_FT02Z",
+      "P1_FT03",
+      "P1_FT03Z",
+      "P1_LCV01D",
+      "P1_LCV01Z",
+      "P1_LIT01",
+      "P1_PCV01D",
+      "P1_PCV01Z",
+      "P1_PCV02D",
+      "P1_PCV02Z",
+      "P1_PIT01",
+      "P1_PIT02",
+      "P1_PP01AD",
+      "P1_PP01AR",
+      "P1_PP01BD",
+      "P1_PP01BR",
+      "P1_PP02D",
+      "P1_PP02R",
+      "P1_STSP",
+      "P1_TIT01",
+      "P1_TIT02"
+    ],
+    "P2": [
+      "P2_24Vdc",
+      "P2_ASD",
+      "P2_AutoGO",
+      "P2_CO_rpm",
+      "P2_Emerg",
+      "P2_HILout",
+      "P2_MSD",
+      "P2_ManualGO",
+      "P2_OnOff",
+      "P2_RTR",
+      "P2_SIT01",
+      "P2_SIT02",
+      "P2_TripEx",
+      "P2_VT01",
+      "P2_VTR01",
+      "P2_VTR02",
+      "P2_VTR03",
+      "P2_VTR04",
+      "P2_VXT02",
+      "P2_VXT03",
+      "P2_VYT02",
+      "P2_VYT03"
+    ],
+    "P3": [
+      "P3_FIT01",
+      "P3_LCP01D",
+      "P3_LCV01D",
+      "P3_LH",
+      "P3_LIT01",
+      "P3_LL",
+      "P3_PIT01"
+    ],
+    "P4": [
+      "P4_HT_FD",
+      "P4_HT_LD",
+      "P4_HT_PO",
+      "P4_HT_PS",
+      "P4_LD",
+      "P4_ST_FD",
+      "P4_ST_GOV",
+      "P4_ST_LD",
+      "P4_ST_PO",
+      "P4_ST_PS",
+      "P4_ST_PT01",
+      "P4_ST_TT01"
+    ]
+  },
+  "n_train_windows": {
+    "P1": 156639,
+    "P2": 156639,
+    "P3": 156639,
+    "P4": 156639
+  },
+  "train_seconds": 3355.297270298004,
+  "scoring_seconds": 110.5882842540741,
+  "raw_train_MB": {
+    "P1": 113.55512237548828,
+    "P2": 65.74243927001953,
+    "P3": 20.918048858642578,
+    "P4": 35.85951232910156
+  },
+  "shared_params": 53632,
+  "bytes_per_message": 214528,
+  "communication_MB": 32.734375,
+  "model_selection": {
+    "P1": {
+      "silhouette": {
+        "2": 0.4416840672492981,
+        "3": 0.3941698670387268,
+        "4": 0.3994450271129608,
+        "5": 0.4118786156177521,
+        "6": 0.42614686489105225,
+        "8": 0.38172343373298645
+      }
+    },
+    "P2": {
+      "silhouette": {
+        "2": 0.5979631543159485,
+        "3": 0.44238096475601196,
+        "4": 0.47374990582466125,
+        "5": 0.46874380111694336,
+        "6": 0.4103583097457886,
+        "8": 0.4219469726085663
+      }
+    },
+    "P3": {
+      "silhouette": {
+        "2": 0.5170900225639343,
+        "3": 0.46555790305137634,
+        "4": 0.4843282103538513,
+        "5": 0.5058534145355225,
+        "6": 0.4511395990848541,
+        "8": 0.456440806388855
+      }
+    },
+    "P4": {
+      "silhouette": {
+        "2": 0.35974711179733276,
+        "3": 0.2602790594100952,
+        "4": 0.26998910307884216,
+        "5": 0.2823304235935211,
+        "6": 0.28214937448501587,
+        "8": 0.30124446749687195
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "description": "Smoke test on CPU: every method x mode on a small slice of the training data, 2 rounds.",
+  "base": {"out_dir": "results_smoke", "rounds": 2, "max_train_windows": 512, "threads": 1, "check_reinit": true,
+           "m_grid": [1, 2, 4], "alpha_grid": [0.0, 0.5, 1.0]},
+  "grid": {
+    "dataset": ["batadal"],
+    "data_dir": ["data/batadal"],
+    "partition": ["process", "functional"],
+    "method": ["hafedad", "fedanomaly", "fedex", "lstmae"],
+    "mode": ["federated", "local"]
+  }
+}

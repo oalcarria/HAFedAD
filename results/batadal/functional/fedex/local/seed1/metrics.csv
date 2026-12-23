@@ -1,0 +1,3 @@
+dataset,partition,method,tag,mode,seed,client,n_features,eval_protocol,score_mode,n_prototypes,alpha,threshold,pa_precision,pa_recall,pa_f1,pw_precision,pw_recall,pw_f1,event_recall,delay_sec,auprc,alarm_rate
+batadal,functional,fedex,,local,1,actuators,12,persistent,svdd,,,1.913900414365339e-05,0.9064856711915535,0.6685205784204672,0.7695262483994879,0.7905405405405406,0.26028921023359286,0.39163179916317997,0.6428571428571429,71600.0,0.40828897957462007,0.04723906798595595
+batadal,functional,fedex,,local,1,sensors,31,persistent,svdd,,,6.342756056785579,0.0,0.0,0.0,0.0,0.0,0.0,0.0,,0.10557271791778045,0.002713054580274497

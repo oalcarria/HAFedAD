@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Datasets are never committed: SWaT may not be redistributed, and HAI and BATADAL are
+# downloaded from their official sources (see README).
+/data/
+/dist/
+*.zip
+*.xlsx
+*.gz
+
+# Run artefacts that are not published: checkpoints, logs, smoke tests and re-runs
+*.pt
+/logs/
+results_*/
+analysis_*/
+
+# Only the analysis files used by the paper are published
+analysis/*
+!analysis/all/
+!analysis/drift.csv
+!analysis/operating_modes.csv

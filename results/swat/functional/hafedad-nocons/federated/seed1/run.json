@@ -1,0 +1,142 @@
+{
+  "config": {
+    "dataset": "swat",
+    "data_dir": "data/swat",
+    "partition": "functional",
+    "method": "hafedad",
+    "mode": "federated",
+    "seed": 1,
+    "tag": "nocons",
+    "n_clients": 4,
+    "win": null,
+    "train_stride": 5,
+    "rounds": 20,
+    "local_epochs": 1,
+    "batch": 64,
+    "lr": 0.001,
+    "beta": 1.0,
+    "lambda_cons": 0.0,
+    "hidden": 64,
+    "z_dim": 16,
+    "q": 0.995,
+    "val_fraction": 0.15,
+    "val_subsample": 10,
+    "m_grid": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8
+    ],
+    "alpha_grid": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "device": "auto",
+    "out_dir": "results",
+    "checkpoint": true,
+    "max_train_windows": null,
+    "threads": 0,
+    "check_reinit": true
+  },
+  "win": 60,
+  "device": "cuda",
+  "device_name": "Tesla T4",
+  "clients": {
+    "actuators": [
+      "MV101",
+      "P101",
+      "P102",
+      "MV201",
+      "P201",
+      "P202",
+      "P203",
+      "P204",
+      "P205",
+      "P206",
+      "MV301",
+      "MV302",
+      "MV303",
+      "MV304",
+      "P301",
+      "P302",
+      "P401",
+      "P402",
+      "P403",
+      "P404",
+      "UV401",
+      "P501",
+      "P502",
+      "P601",
+      "P602",
+      "P603"
+    ],
+    "sensors": [
+      "FIT101",
+      "LIT101",
+      "AIT201",
+      "AIT202",
+      "AIT203",
+      "FIT201",
+      "DPIT301",
+      "FIT301",
+      "LIT301",
+      "AIT401",
+      "AIT402",
+      "FIT401",
+      "LIT401",
+      "AIT501",
+      "AIT502",
+      "AIT503",
+      "AIT504",
+      "FIT501",
+      "FIT502",
+      "FIT503",
+      "FIT504",
+      "PIT501",
+      "PIT502",
+      "PIT503",
+      "FIT601"
+    ]
+  },
+  "n_train_windows": {
+    "actuators": 80773,
+    "sensors": 80773
+  },
+  "train_seconds": 474.6177554130554,
+  "scoring_seconds": 70.17694592475891,
+  "raw_train_MB": {
+    "actuators": 40.0616455078125,
+    "sensors": 38.52081298828125
+  },
+  "shared_params": 53632,
+  "bytes_per_message": 214528,
+  "communication_MB": 16.3671875,
+  "model_selection": {
+    "actuators": {
+      "silhouette": {
+        "2": 0.6748504042625427,
+        "3": 0.7380094528198242,
+        "4": 0.8007805347442627,
+        "5": 0.8302137851715088,
+        "6": 0.9096413850784302,
+        "8": 0.9208347797393799
+      }
+    },
+    "sensors": {
+      "silhouette": {
+        "2": 0.27132532000541687,
+        "3": 0.2924691438674927,
+        "4": 0.31328123807907104,
+        "5": 0.3489103615283966,
+        "6": 0.3542564809322357,
+        "8": 0.296038955450058
+      }
+    }
+  }
+}

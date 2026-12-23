@@ -1,0 +1,3 @@
+dataset,partition,method,tag,mode,seed,client,n_features,eval_protocol,score_mode,n_prototypes,alpha,threshold,pa_precision,pa_recall,pa_f1,pw_precision,pw_recall,pw_f1,event_recall,delay_sec,auprc,alarm_rate
+swat,functional,fedex,,local,1,actuators,26,persistent,svdd,,,17.1655216217041,0.6985350809560524,0.08293513483824902,0.14826694596275325,0.07826496935407827,0.003039124146390582,0.005851045081244933,0.17142857142857143,416.8333333333333,0.4609434861351951,0.004714181886072827
+swat,functional,fedex,,local,1,sensors,25,persistent,svdd,,,13.841064357757558,0.0,0.0,0.0,0.0,0.0,0.0,0.0,,0.08196208694701551,0.00039562676837386285

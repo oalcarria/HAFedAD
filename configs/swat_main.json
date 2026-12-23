@@ -1,0 +1,67 @@
+{
+  "description": "SWaT: structural partitions (process, functional) x 4 methods x local/federated x 3 seeds; temporal partition (K=4, federated, all parameters shared) x 4 methods x 3 seeds; HAFedAD without latent consistency. Seed-major order so complete seeds finish first. Training windows with stride 5 (evaluation always stride 1).",
+  "base": {
+    "dataset": "swat",
+    "data_dir": "data/swat",
+    "out_dir": "results",
+    "check_reinit": true,
+    "train_stride": 5
+  },
+  "grid": {
+    "seed": [
+      0,
+      1,
+      2
+    ],
+    "partition": [
+      "process",
+      "functional"
+    ],
+    "method": [
+      "hafedad",
+      "fedanomaly",
+      "fedex",
+      "lstmae"
+    ],
+    "mode": [
+      "federated",
+      "local"
+    ]
+  },
+  "extra": [
+    {
+      "seed": [
+        0,
+        1,
+        2
+      ],
+      "partition": "temporal",
+      "n_clients": 4,
+      "method": [
+        "hafedad",
+        "fedanomaly",
+        "fedex",
+        "lstmae"
+      ],
+      "mode": "federated"
+    },
+    {
+      "seed": [
+        0,
+        1,
+        2
+      ],
+      "partition": [
+        "process",
+        "functional"
+      ],
+      "method": "hafedad",
+      "mode": [
+        "federated",
+        "local"
+      ],
+      "tag": "nocons",
+      "lambda_cons": 0.0
+    }
+  ]
+}

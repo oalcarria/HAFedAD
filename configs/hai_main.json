@@ -1,0 +1,43 @@
+{
+  "description": "HAI 21.03 process partition (P1-P4): 4 methods x local/federated x 3 seeds, plus HAFedAD without latent consistency. Training windows with stride 5 (evaluation always stride 1).",
+  "base": {
+    "dataset": "hai",
+    "data_dir": "data/hai-21.03",
+    "out_dir": "results",
+    "partition": "process",
+    "train_stride": 5
+  },
+  "grid": {
+    "seed": [
+      0,
+      1,
+      2
+    ],
+    "method": [
+      "hafedad",
+      "fedanomaly",
+      "fedex",
+      "lstmae"
+    ],
+    "mode": [
+      "federated",
+      "local"
+    ]
+  },
+  "extra": [
+    {
+      "seed": [
+        0,
+        1,
+        2
+      ],
+      "method": "hafedad",
+      "mode": [
+        "federated",
+        "local"
+      ],
+      "tag": "nocons",
+      "lambda_cons": 0.0
+    }
+  ]
+}

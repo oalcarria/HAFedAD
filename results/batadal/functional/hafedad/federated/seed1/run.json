@@ -1,0 +1,134 @@
+{
+  "config": {
+    "dataset": "batadal",
+    "data_dir": "data/batadal",
+    "partition": "functional",
+    "method": "hafedad",
+    "mode": "federated",
+    "seed": 1,
+    "tag": "",
+    "n_clients": 4,
+    "win": null,
+    "train_stride": 1,
+    "rounds": 20,
+    "local_epochs": 1,
+    "batch": 64,
+    "lr": 0.001,
+    "beta": 1.0,
+    "lambda_cons": 0.1,
+    "hidden": 64,
+    "z_dim": 16,
+    "q": 0.995,
+    "val_fraction": 0.15,
+    "val_subsample": 10,
+    "m_grid": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8
+    ],
+    "alpha_grid": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "device": "auto",
+    "out_dir": "results",
+    "checkpoint": true,
+    "max_train_windows": null,
+    "threads": 1,
+    "check_reinit": true
+  },
+  "win": 24,
+  "device": "cpu",
+  "device_name": "cpu",
+  "clients": {
+    "actuators": [
+      "S_PU1",
+      "S_PU2",
+      "S_PU3",
+      "S_PU4",
+      "S_PU5",
+      "S_PU6",
+      "S_PU7",
+      "S_PU8",
+      "S_PU9",
+      "S_PU10",
+      "S_PU11",
+      "S_V2"
+    ],
+    "sensors": [
+      "L_T1",
+      "L_T2",
+      "L_T3",
+      "L_T4",
+      "L_T5",
+      "L_T6",
+      "L_T7",
+      "F_PU1",
+      "F_PU2",
+      "F_PU3",
+      "F_PU4",
+      "F_PU5",
+      "F_PU6",
+      "F_PU7",
+      "F_PU8",
+      "F_PU9",
+      "F_PU10",
+      "F_PU11",
+      "F_V2",
+      "P_J280",
+      "P_J269",
+      "P_J300",
+      "P_J256",
+      "P_J289",
+      "P_J415",
+      "P_J302",
+      "P_J306",
+      "P_J307",
+      "P_J317",
+      "P_J14",
+      "P_J422"
+    ]
+  },
+  "n_train_windows": {
+    "actuators": 7424,
+    "sensors": 7424
+  },
+  "train_seconds": 871.5274875164032,
+  "scoring_seconds": 57.70293855667114,
+  "raw_train_MB": {
+    "actuators": 0.3408966064453125,
+    "sensors": 0.8806495666503906
+  },
+  "shared_params": 53632,
+  "bytes_per_message": 214528,
+  "communication_MB": 16.3671875,
+  "model_selection": {
+    "actuators": {
+      "silhouette": {
+        "2": 0.3854077160358429,
+        "3": 0.3798893690109253,
+        "4": 0.37046948075294495,
+        "5": 0.3393849730491638,
+        "6": 0.30235201120376587,
+        "8": 0.3232967257499695
+      }
+    },
+    "sensors": {
+      "silhouette": {
+        "2": 0.3889960050582886,
+        "3": 0.42572930455207825,
+        "4": 0.41265836358070374,
+        "5": 0.4045106768608093,
+        "6": 0.4253275394439697,
+        "8": 0.426713228225708
+      }
+    }
+  }
+}

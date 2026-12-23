@@ -1,0 +1,80 @@
+[
+  {
+    "metric": "pa_f1",
+    "scope": "all",
+    "n_blocks": 6,
+    "statistic": 13.200000000000003,
+    "p": 0.0042234636586863565,
+    "mean_rank": {
+      "fedanomaly": 2.667,
+      "fedex": 4.0,
+      "hafedad": 1.667,
+      "lstmae": 1.667
+    }
+  },
+  {
+    "metric": "pw_f1",
+    "scope": "all",
+    "n_blocks": 6,
+    "statistic": 11.400000000000006,
+    "p": 0.009748366061536895,
+    "mean_rank": {
+      "fedanomaly": 2.167,
+      "fedex": 4.0,
+      "hafedad": 2.167,
+      "lstmae": 1.667
+    }
+  },
+  {
+    "metric": "auprc",
+    "scope": "all",
+    "n_blocks": 6,
+    "statistic": 13.400000000000006,
+    "p": 0.0038467943048894966,
+    "mean_rank": {
+      "fedanomaly": 1.833,
+      "fedex": 4.0,
+      "hafedad": 2.667,
+      "lstmae": 1.5
+    }
+  },
+  {
+    "metric": "pa_f1",
+    "scope": "structural",
+    "n_blocks": 5,
+    "statistic": 12.11999999999999,
+    "p": 0.00698319445326556,
+    "mean_rank": {
+      "fedanomaly": 2.8,
+      "fedex": 4.0,
+      "hafedad": 1.8,
+      "lstmae": 1.4
+    }
+  },
+  {
+    "metric": "pw_f1",
+    "scope": "structural",
+    "n_blocks": 5,
+    "statistic": 10.679999999999993,
+    "p": 0.0135882729582177,
+    "mean_rank": {
+      "fedanomaly": 2.2,
+      "fedex": 4.0,
+      "hafedad": 2.4,
+      "lstmae": 1.4
+    }
+  },
+  {
+    "metric": "auprc",
+    "scope": "structural",
+    "n_blocks": 5,
+    "statistic": 10.679999999999993,
+    "p": 0.0135882729582177,
+    "mean_rank": {
+      "fedanomaly": 1.8,
+      "fedex": 4.0,
+      "hafedad": 2.6,
+      "lstmae": 1.6
+    }
+  }
+]
