@@ -63,7 +63,7 @@ No dataset is redistributed in this repository.
 
 | Dataset | Source | Expected location |
 |---|---|---|
-| SWaT (Dec 2015, v0) | on request from iTrust, SUTD: https://itrust.sutd.edu.sg/itrust-labs_datasets/ | `data/swat/data_normal_clean.csv`, `data/swat/data_attack_clean.csv` |
+| SWaT (Dec 2015, v0) | on request from iTrust, SUTD: https://www.sutd.edu.sg/itrust/request-for-datasets/ | `data/swat/data_normal_clean.csv`, `data/swat/data_attack_clean.csv` |
 | HAI 21.03 | https://github.com/icsdataset/hai (`hai-21.03/`) | `data/hai-21.03/train{1,2,3}.csv.gz`, `test{1..5}.csv.gz` |
 | BATADAL | https://www.batadal.net/data.html | `data/batadal/BATADAL_dataset03.csv`, `BATADAL_dataset04.csv`, `BATADAL_test_dataset.csv` |
 
