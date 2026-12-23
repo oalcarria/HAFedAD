@@ -1,5 +1,7 @@
 # HAFedAD: Heterogeneity-Aware Federated Anomaly Detection for Industrial Control Systems
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25556766.svg)](https://doi.org/10.5281/zenodo.25556766)
+
 Code and results of the paper *HAFedAD: Heterogeneity-Aware Federated Anomaly Detection for Industrial
 Control Systems* (O. Alcarria, A. Sanchis). The paper studies federated anomaly detection in industrial
 control systems whose clients observe **different subsets of process variables** (structural
@@ -171,7 +173,20 @@ over {2, 3, 4, 5, 6, 8}, and threshold quantile 0.995.
 
 ## Citation
 
-The reference will be added when the paper is published.
+The reference of the paper will be added when it is published. The version of the code used in the paper
+(v1.0.0) is archived at Zenodo:
+
+```bibtex
+@software{alcarria2026hafedad,
+  author    = {Alcarria, Oscar and Sanchis, Albert},
+  title     = {{HAFedAD}: Heterogeneity-Aware Federated Anomaly Detection for Industrial Control Systems},
+  year      = {2026},
+  version   = {v1.0.0},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25556767},
+  url       = {https://doi.org/10.5281/zenodo.25556767}
+}
+```
 
 ## License
 
