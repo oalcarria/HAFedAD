@@ -11,6 +11,12 @@ Statistical tests (federated configurations):
   over all datasets;
 * Friedman test across methods with (dataset, partition, seed) blocks.
 
+Additional experiments (written only when their runs exist):
+* scarce training data (tags f1, f5, f20, ...): the process partitions trained with a fraction of the normal
+  data, with the full-data runs as the 100% point (scarce.csv, scarce_tests.csv);
+* 40 federated rounds (tag r40) against the reported 20 rounds (rounds40.csv, rounds40_tests.csv,
+  friedman_r40.json).
+
 HAFedAD main configuration: alpha = 0.5 and the number of prototypes M chosen per client by the
 silhouette of the k-means partition of normal latent representations (no attack labels).
 
@@ -20,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +36,21 @@ from scipy import stats
 METRICS = ["pa_f1", "pw_f1", "auprc", "event_recall", "pa_precision", "pa_recall", "delay_sec", "alarm_rate"]
 BASELINE_SCORE = {"fedanomaly": "reconstruction", "lstmae": "reconstruction", "fedex": "svdd"}
 KEYS = ["dataset", "partition", "method", "tag", "mode"]
+BASE_METHODS = [*BASELINE_SCORE, "hafedad"]
+FRACTION_TAG = re.compile(r"^(?P<base>.*?)-?f(?P<pct>\d+(?:\.\d+)?)$")
+
+
+def split_tag(tag: str) -> tuple[str, float]:
+    """'f5' -> ('', 5.0), 'nocons-f20' -> ('nocons', 20.0), 'nocons' -> ('nocons', 100.0)."""
+    m = FRACTION_TAG.match(tag or "")
+    return (m["base"], float(m["pct"])) if m else (tag or "", 100.0)
+
+
+def _train_steps(info: dict) -> float:
+    """Normal training time steps of the dataset, from the size of the training data of each client."""
+    cols, raw = info.get("clients", {}), info.get("raw_train_MB", {})
+    vals = [raw[c] * 2**20 / (4 * len(cols[c])) for c in raw if cols.get(c)]
+    return float(np.median(vals)) if vals else float("nan")
 
 
 def load_runs(results: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -55,6 +77,9 @@ def load_runs(results: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
                 "communication_MB": info.get("communication_MB", 0.0),
                 "bytes_per_message": info.get("bytes_per_message", 0),
                 "raw_train_MB": sum(info.get("raw_train_MB", {}).values()),
+                "train_windows": float(np.mean(list(info["n_train_windows"].values())))
+                if info.get("n_train_windows") else float("nan"),
+                "train_steps": _train_steps(info),
             }
         )
     if not metrics:
@@ -246,6 +271,139 @@ def sensitivity_table(df: pd.DataFrame) -> pd.DataFrame:
     return runs.groupby(level=[0, 1, 2, 3, 4]).agg(["mean", "std"]).round(4).reset_index()
 
 
+def paired_test(a: pd.Series, b: pd.Series) -> dict | None:
+    """Wilcoxon signed-rank test of a - b over the index values present in both."""
+    paired = pd.concat([a, b], axis=1, join="inner").dropna()
+    if len(paired) < 3:
+        return None
+    diff = paired.iloc[:, 0] - paired.iloc[:, 1]
+    p = stats.wilcoxon(diff, zero_method="zsplit").pvalue if (diff != 0).any() else 1.0
+    return {"n_pairs": len(paired), "mean_diff": float(diff.mean()), "wins": int((diff > 0).sum()),
+            "losses": int((diff < 0).sum()), "p": float(p)}
+
+
+def _with_holm(rows: list[dict]) -> list[dict]:
+    for row, p_adj in zip(rows, holm([r["p"] for r in rows])):
+        row["p_holm"] = p_adj
+    return rows
+
+
+# ---------------------------------------------------------------- scarce training data
+SCARCE_METRICS = ["pa_f1", "pw_f1", "auprc", "event_recall", "alarm_rate"]
+SCARCE_VARIANTS = {"": "", "nocons": "-nocons"}  # tag base -> suffix of the variant name
+
+
+def scarce_frame(df: pd.DataFrame) -> pd.DataFrame:
+    """One row per (run, client) with the default score, for every dataset and partition trained with a fraction
+    of the normal data; the full-data runs of the same partition are the 100% point."""
+    base_pct = df.tag.map(split_tag)
+    d = df.assign(base=[b for b, _ in base_pct], pct=[p for _, p in base_pct])
+    pairs = d.loc[d.pct < 100, ["dataset", "partition"]].drop_duplicates()
+    if pairs.empty:
+        return pd.DataFrame()
+    d = d.merge(pairs, on=["dataset", "partition"])
+    d = main_variant(d[d.base.isin(list(SCARCE_VARIANTS))])
+    d["variant"] = d.method + d.base.map(SCARCE_VARIANTS)
+    return d
+
+
+def scarce_table(sc: pd.DataFrame, runs_info: pd.DataFrame) -> pd.DataFrame:
+    """Mean over seeds of the client-averaged metrics, with the training windows and steps per client."""
+    run = sc.groupby(["dataset", "partition", "variant", "pct", "mode", "seed"])[SCARCE_METRICS].mean()
+    g = run.groupby(level=[0, 1, 2, 3, 4])
+    out = g.mean().join(g.std(ddof=1).add_suffix("_seed_std")).join(g.size().rename("n_seeds")).reset_index()
+    info = runs_info.assign(pct=[split_tag(t)[1] for t in runs_info.tag])
+    size = info.groupby(["dataset", "partition", "pct"])[["train_windows", "train_steps"]].mean().reset_index()
+    full = size[size.pct == 100].drop(columns=["pct", "train_windows"]).rename(columns={"train_steps": "dataset_steps"})
+    size = size.drop(columns="train_steps").merge(full, on=["dataset", "partition"], how="left")
+    size["train_steps"] = (size.pct / 100 * size.dataset_steps).round()
+    return out.merge(size.drop(columns="dataset_steps"), on=["dataset", "partition", "pct"], how="left")
+
+
+def scarce_tests(sc: pd.DataFrame) -> pd.DataFrame:
+    """Per dataset, partition, and fraction, paired by (seed, client):
+    * fvl:  federated minus local mode of every method (Holm over the methods) and pooled over the methods;
+    * cmp:  federated HAFedAD minus every federated baseline (Holm over the baselines);
+    * cons: federated HAFedAD minus its retrained variant without latent consistency (Holm over the fractions)."""
+    keys, rows = ["seed", "client"], []
+    for (dataset, partition, pct), sub in sc.groupby(["dataset", "partition", "pct"]):
+        fed, loc = sub[sub["mode"] == "federated"], sub[sub["mode"] == "local"]
+        for metric in ("pa_f1", "pw_f1", "auprc"):
+            meta = {"dataset": dataset, "partition": partition, "pct": pct, "metric": metric}
+            block = []
+            for m in BASE_METHODS:
+                r = paired_test(fed[fed.variant == m].set_index(keys)[metric], loc[loc.variant == m].set_index(keys)[metric])
+                if r:
+                    block.append({**meta, "test": "fvl", "comparison": m, **r})
+            rows += _with_holm(block)
+            f, l = fed[fed.variant.isin(BASE_METHODS)], loc[loc.variant.isin(BASE_METHODS)]
+            r = paired_test(f.set_index(["variant", *keys])[metric], l.set_index(["variant", *keys])[metric])
+            if r:
+                rows.append({**meta, "test": "fvl", "comparison": "all", **r, "p_holm": r["p"]})
+            ref = fed[fed.variant == "hafedad"].set_index(keys)[metric]
+            block = []
+            for b in BASELINE_SCORE:
+                r = paired_test(ref, fed[fed.variant == b].set_index(keys)[metric])
+                if r:
+                    block.append({**meta, "test": "cmp", "comparison": b, **r})
+            rows += _with_holm(block)
+            r = paired_test(ref, fed[fed.variant == "hafedad-nocons"].set_index(keys)[metric])
+            if r:
+                rows.append({**meta, "test": "cons", "comparison": "nocons", **r})
+    out = pd.DataFrame(rows)
+    if out.empty:
+        return out
+    cons = out.test == "cons"
+    for _, idx in out[cons].groupby(["dataset", "partition", "metric"]).groups.items():
+        out.loc[idx, "p_holm"] = holm(out.loc[idx, "p"].tolist())
+    return out
+
+
+# ---------------------------------------------------------------- 40 rounds
+def rounds40(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, list[dict]]:
+    """Runs trained for 40 rounds (tag r40) against the same seeds trained for the reported 20 rounds.
+
+    Returns the per-block means, the paired tests of 40 minus 20 rounds per method and mode (pooled over
+    datasets, partitions, seeds, and clients), and the Friedman ranks of the federated methods with LSTM-AE
+    replaced by its 40-round runs, over the partitions where these runs exist for every seed."""
+    m = main_variant(df[df.tag.isin(["", "r40"])])
+    r40 = m[m.tag == "r40"]
+    if r40.empty:
+        return pd.DataFrame(), pd.DataFrame(), []
+    keys = ["dataset", "partition", "method", "mode", "seed"]
+    have = r40[keys].drop_duplicates()
+    both = m.merge(have, on=keys)
+    run = both.groupby([*keys, "tag"])[["pa_f1", "pw_f1", "auprc"]].mean()
+    table = run.groupby(level=[0, 1, 2, 3, 5]).mean().unstack("tag")
+    table.columns = [f"{metric}_{'r40' if tag else 'r20'}" for metric, tag in table.columns]
+    table = table.join(run.groupby(level=[0, 1, 2, 3]).size().rename("n_runs") // 2).reset_index()
+    tests = []
+    pair = ["dataset", "partition", "seed", "client"]
+    for (method, mode), sub in both.groupby(["method", "mode"]):
+        for metric in ("pa_f1", "pw_f1", "auprc"):
+            r = paired_test(sub[sub.tag == "r40"].set_index(pair)[metric], sub[sub.tag == ""].set_index(pair)[metric])
+            if r:
+                tests.append({"method": method, "mode": mode, "metric": metric, **r})
+    ranks = []
+    lst = r40[(r40.method == "lstmae") & (r40["mode"] == "federated")]
+    seeds = m[(m.tag == "") & (m.method == "lstmae") & (m["mode"] == "federated")].groupby(["dataset", "partition"]).seed.nunique()
+    got = lst.groupby(["dataset", "partition"]).seed.nunique()
+    blocks = [b for b in got.index if got[b] == seeds.get(b, 0)]
+    if len(blocks) >= 2:
+        fed = m[(m["mode"] == "federated")].set_index(["dataset", "partition"]).loc[blocks].reset_index()
+        for variant, sub in (("r20", fed[fed.tag == ""]),
+                             ("r40", pd.concat([fed[(fed.tag == "") & (fed.method != "lstmae")],
+                                                fed[(fed.tag == "r40") & (fed.method == "lstmae")]]))):
+            runs = sub.groupby(["dataset", "partition", "method", "seed"])[["pa_f1", "pw_f1", "auprc"]].mean()
+            means = runs.groupby(level=[0, 1, 2]).mean()
+            for metric in ("pa_f1", "pw_f1", "auprc"):
+                wide = means[metric].unstack("method").dropna()
+                stat, p = stats.friedmanchisquare(*[wide[c] for c in wide.columns])
+                ranks.append({"lstmae_rounds": variant, "metric": metric, "n_blocks": int(wide.shape[0]),
+                              "p": float(p), "mean_rank": wide.rank(axis=1, ascending=False).mean().round(3).to_dict()})
+    return table, pd.DataFrame(tests), ranks
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("results", type=Path)
@@ -286,6 +444,16 @@ def main() -> None:
     sensitivity_table(df).to_csv(args.out / "sensitivity.csv", index=False)
     reinit_check(df).to_csv(args.out / "reinit_check.csv", index=False)
     main_variant(df, fixed_m=4).pipe(per_run).pipe(seed_table).to_csv(args.out / "summary_fixed_m4.csv", index=False)
+
+    sc = scarce_frame(df)
+    if len(sc):
+        scarce_table(sc, runs_info).to_csv(args.out / "scarce.csv", index=False)
+        scarce_tests(sc).to_csv(args.out / "scarce_tests.csv", index=False)
+    r40_table, r40_tests, r40_ranks = rounds40(df)
+    if len(r40_table):
+        r40_table.to_csv(args.out / "rounds40.csv", index=False)
+        r40_tests.to_csv(args.out / "rounds40_tests.csv", index=False)
+        (args.out / "friedman_r40.json").write_text(json.dumps(r40_ranks, indent=2))
 
     with pd.option_context("display.width", 200, "display.max_columns", 20):
         cols = KEYS + ["n_seeds", "pa_f1", "pa_f1_seed_std", "pa_f1_client_std", "pw_f1", "auprc"]

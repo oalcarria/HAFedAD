@@ -1,0 +1,95 @@
+{
+  "description": "Second revision round, SWaT. (1) Scarce normal data: process partition, every client trained on a contiguous 1%, 5% or 20% of the normal training period (seeds 0, 1, 2: start, middle and end of the period), 4 methods x local/federated plus federated HAFedAD without latent consistency, 3 seeds. (2) HAFedAD without latent consistency in the temporal partition. (3) LSTM-AE with 40 rounds (local mode: 40 epochs) in every partition. Training windows with stride 5 (evaluation always stride 1).",
+  "base": {
+    "dataset": "swat",
+    "data_dir": "data/swat",
+    "out_dir": "results",
+    "train_stride": 5
+  },
+  "grid": {
+    "seed": [
+      0,
+      1,
+      2
+    ],
+    "partition": "process",
+    "method": [
+      "hafedad",
+      "fedanomaly",
+      "fedex",
+      "lstmae"
+    ],
+    "mode": [
+      "federated",
+      "local"
+    ],
+    "train_fraction": [
+      0.01,
+      0.05,
+      0.2
+    ]
+  },
+  "extra": [
+    {
+      "seed": [
+        0,
+        1,
+        2
+      ],
+      "partition": "process",
+      "method": "hafedad",
+      "mode": "federated",
+      "tag": "nocons",
+      "lambda_cons": 0.0,
+      "train_fraction": [
+        0.01,
+        0.05,
+        0.2
+      ]
+    },
+    {
+      "seed": [
+        0,
+        1,
+        2
+      ],
+      "partition": "temporal",
+      "n_clients": 4,
+      "method": "hafedad",
+      "mode": "federated",
+      "tag": "nocons",
+      "lambda_cons": 0.0
+    },
+    {
+      "seed": [
+        0,
+        1,
+        2
+      ],
+      "partition": [
+        "process",
+        "functional"
+      ],
+      "method": "lstmae",
+      "mode": [
+        "federated",
+        "local"
+      ],
+      "rounds": 40,
+      "tag": "r40"
+    },
+    {
+      "seed": [
+        0,
+        1,
+        2
+      ],
+      "partition": "temporal",
+      "n_clients": 4,
+      "method": "lstmae",
+      "mode": "federated",
+      "rounds": 40,
+      "tag": "r40"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "lstmae_rounds": "r20",
+    "metric": "pa_f1",
+    "n_blocks": 6,
+    "p": 0.0042234636586863565,
+    "mean_rank": {
+      "fedanomaly": 2.667,
+      "fedex": 4.0,
+      "hafedad": 1.667,
+      "lstmae": 1.667
+    }
+  },
+  {
+    "lstmae_rounds": "r20",
+    "metric": "pw_f1",
+    "n_blocks": 6,
+    "p": 0.009748366061536895,
+    "mean_rank": {
+      "fedanomaly": 2.167,
+      "fedex": 4.0,
+      "hafedad": 2.167,
+      "lstmae": 1.667
+    }
+  },
+  {
+    "lstmae_rounds": "r20",
+    "metric": "auprc",
+    "n_blocks": 6,
+    "p": 0.0038467943048894966,
+    "mean_rank": {
+      "fedanomaly": 1.833,
+      "fedex": 4.0,
+      "hafedad": 2.667,
+      "lstmae": 1.5
+    }
+  },
+  {
+    "lstmae_rounds": "r40",
+    "metric": "pa_f1",
+    "n_blocks": 6,
+    "p": 0.0042234636586863565,
+    "mean_rank": {
+      "fedanomaly": 2.667,
+      "fedex": 4.0,
+      "hafedad": 1.667,
+      "lstmae": 1.667
+    }
+  },
+  {
+    "lstmae_rounds": "r40",
+    "metric": "pw_f1",
+    "n_blocks": 6,
+    "p": 0.009748366061536895,
+    "mean_rank": {
+      "fedanomaly": 2.167,
+      "fedex": 4.0,
+      "hafedad": 2.167,
+      "lstmae": 1.667
+    }
+  },
+  {
+    "lstmae_rounds": "r40",
+    "metric": "auprc",
+    "n_blocks": 6,
+    "p": 0.006728522930461357,
+    "mean_rank": {
+      "fedanomaly": 1.667,
+      "fedex": 4.0,
+      "hafedad": 2.5,
+      "lstmae": 1.833
+    }
+  }
+]

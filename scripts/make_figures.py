@@ -6,9 +6,11 @@
                       FedeX is not drawn: it trains the same network with the same loss as FedAnomaly, so with
                       the same seed its training is identical (only the anomaly score differs);
 * sensitivity.pdf  -- federated HAFedAD against the number of prototypes M (alpha = 0.5) and against the score
-                      weight alpha (M chosen by silhouette), PA-F1 and AUPRC, one column per dataset and partition.
+                      weight alpha (M chosen by silhouette), PA-F1 and AUPRC, one column per dataset and partition;
+* scarce.pdf       -- process partitions trained with a fraction of the normal data (from analysis/scarce.csv):
+                      local AUPRC and federated-minus-local AUPRC of every method, one column per dataset.
 
-    python scripts/make_figures.py --results results --out <paper>/figs
+    python scripts/make_figures.py --results results --analysis analysis/all --out <paper>/figs
 """
 from __future__ import annotations
 
@@ -48,10 +50,13 @@ plt.rcParams.update({
 })
 
 
-def mean_curve(results: Path, dataset: str, partition: str, method: str, tag: str = "") -> pd.Series:
+def mean_curve(results: Path, dataset: str, partition: str, method: str, tag: str = "",
+               seeds: list[int] | None = None) -> pd.Series:
     name = f"{method}-{tag}" if tag else method
     curves = []
     for path in sorted((results / dataset / partition / name / "federated").glob("seed*/rounds.csv")):
+        if seeds is not None and int(path.parent.name[4:]) not in seeds:
+            continue
         r = pd.read_csv(path)
         curves.append(r.groupby("round").val_loss.mean())
     return pd.concat(curves, axis=1).mean(axis=1)
@@ -66,7 +71,8 @@ def convergence(results: Path, out: Path) -> None:
         for method, (label, color, marker) in STYLE.items():
             if method == "fedex":
                 continue  # FedeX trains the same network with the same loss as FedAnomaly: identical curve
-            c = mean_curve(results, dataset, partition, method, tag)
+            # the 40-round panel uses seed 0, the only seed run for 40 rounds with every method
+            c = mean_curve(results, dataset, partition, method, tag, seeds=[0] if tag else None)
             rel = c / c.iloc[-1]
             ax.plot(rel.index, rel.values, color=color, marker=marker, markevery=5 if not tag else 10,
                     label=label, clip_on=False)
@@ -128,14 +134,54 @@ def sensitivity(results: Path, out: Path) -> None:
     plt.close(fig)
 
 
+def scarce(analysis: Path, out: Path) -> None:
+    path = analysis / "scarce.csv"
+    if not path.exists():
+        return
+    sc = pd.read_csv(path)
+    sc = sc[(sc.partition == "process") & sc.variant.isin(STYLE)]
+    datasets = [d for d in ("swat", "hai", "batadal") if d in set(sc.dataset)]
+    fig, axes = plt.subplots(2, len(datasets), figsize=(2.4 * len(datasets), 3.3), squeeze=False)
+    for j, dataset in enumerate(datasets):
+        d = sc[sc.dataset == dataset].pivot_table(index=["variant", "pct"], columns="mode", values="auprc")
+        pcts = sorted(d.index.get_level_values("pct").unique())
+        for method, (label, color, marker) in STYLE.items():
+            if method not in d.index.get_level_values("variant"):
+                continue
+            m = d.loc[method].sort_index()
+            label = "FedAnomaly" if method == "fedanomaly" else label
+            axes[0, j].plot(m.index, m.local, color=color, marker=marker, label=label, clip_on=False)
+            axes[1, j].plot(m.index, m.federated - m.local, color=color, marker=marker, label=label, clip_on=False)
+        axes[1, j].axhline(0.0, color="#999999", linewidth=0.6, zorder=0)
+        axes[0, j].set_title(DATASETS[dataset], color=TEXT)
+        for ax in axes[:, j]:
+            ax.set_xscale("log")
+            ax.set_xticks(pcts)
+            ax.set_xticklabels([f"{p:g}%" for p in pcts])
+            ax.minorticks_off()
+        axes[1, j].set_xlabel("Normal training data")
+    axes[0, 0].set_ylabel("Local AUPRC")
+    axes[1, 0].set_ylabel("Federated $-$ local AUPRC")
+    lim = max(abs(v) for ax in axes[1] for v in ax.get_ylim())
+    for ax in axes[1]:
+        ax.set_ylim(-lim, lim)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=len(labels), frameon=False, bbox_to_anchor=(0.5, 1.02))
+    fig.tight_layout(pad=0.4, w_pad=0.8, h_pad=0.8, rect=(0, 0, 1, 0.93))
+    fig.savefig(out / "scarce.pdf")
+    plt.close(fig)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", type=Path, default=Path("results"))
+    ap.add_argument("--analysis", type=Path, default=Path("analysis/all"))
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     convergence(args.results, args.out)
     sensitivity(args.results, args.out)
+    scarce(args.analysis, args.out)
     print(f"figures written to {args.out}")
 
 

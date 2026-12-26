@@ -2,9 +2,13 @@
 import json
 from dataclasses import asdict, replace
 
+import numpy as np
 import torch
 
-from hafedad.experiment import ExperimentConfig, is_complete, prepare_checkpoint
+import pytest
+
+from hafedad.data.windows import WindowSource
+from hafedad.experiment import ExperimentConfig, is_complete, prepare_checkpoint, scarce_range
 
 
 def _fake_complete_run(cfg):
@@ -45,3 +49,25 @@ def test_checkpoint_from_another_configuration_is_discarded(tmp_path):
 
     other = replace(cfg, train_stride=1)  # different configuration: discarded
     assert not prepare_checkpoint(other, out).exists()
+
+
+def test_scarce_runs_get_their_own_tag_and_directory(tmp_path):
+    full = ExperimentConfig(out_dir=str(tmp_path))
+    scarce = replace(full, train_fraction=0.05)
+    assert scarce.tag == "f5" and scarce.run_dir() != full.run_dir()
+    assert replace(full, tag="nocons", train_fraction=0.2).tag == "nocons-f20"
+    assert replace(scarce, train_fraction=0.01).tag == "f1"  # the label follows the fraction
+    assert replace(scarce, train_fraction=1.0).tag == ""
+    assert ExperimentConfig(**asdict(scarce)).tag == "f5"  # reloading a stored configuration is idempotent
+    _fake_complete_run(full)
+    assert not is_complete(scarce)  # a scarce run never reuses (or overwrites) a full-data run
+    with pytest.raises(ValueError):
+        ExperimentConfig(train_fraction=0.0)
+
+
+def test_scarce_chunks_cover_start_middle_and_end():
+    assert scarce_range(1000, 1.0, 0) is None
+    assert [scarce_range(1000, 0.1, s) for s in (0, 1, 2, 3)] == [(0, 100), (450, 550), (900, 1000), (0, 100)]
+    segments = [np.zeros((500, 3), np.float32), np.zeros((500, 3), np.float32)]
+    src = WindowSource(segments, win=10, stride=1, device="cpu", time_range=scarce_range(1000, 0.1, 1))
+    assert len(src) == 2 * (50 - 10 + 1)  # chunk [450, 550): windows never cross the segment border at t=500

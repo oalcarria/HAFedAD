@@ -1,0 +1,66 @@
+{
+  "description": "Second revision round, BATADAL. (1) Scarce normal data: process partition, every client trained on a contiguous 5% or 20% of the normal training period (seeds 0, 1, 2: start, middle and end of the period), 4 methods x local/federated plus federated HAFedAD without latent consistency, 3 seeds. 1% is not run: it leaves fewer training windows than one mini-batch. (2) LSTM-AE with 40 rounds (local mode: 40 epochs) in both partitions.",
+  "base": {
+    "dataset": "batadal",
+    "data_dir": "data/batadal",
+    "out_dir": "results"
+  },
+  "grid": {
+    "seed": [
+      0,
+      1,
+      2
+    ],
+    "partition": "process",
+    "method": [
+      "hafedad",
+      "fedanomaly",
+      "fedex",
+      "lstmae"
+    ],
+    "mode": [
+      "federated",
+      "local"
+    ],
+    "train_fraction": [
+      0.05,
+      0.2
+    ]
+  },
+  "extra": [
+    {
+      "seed": [
+        0,
+        1,
+        2
+      ],
+      "partition": "process",
+      "method": "hafedad",
+      "mode": "federated",
+      "tag": "nocons",
+      "lambda_cons": 0.0,
+      "train_fraction": [
+        0.05,
+        0.2
+      ]
+    },
+    {
+      "seed": [
+        0,
+        1,
+        2
+      ],
+      "partition": [
+        "process",
+        "functional"
+      ],
+      "method": "lstmae",
+      "mode": [
+        "federated",
+        "local"
+      ],
+      "rounds": 40,
+      "tag": "r40"
+    }
+  ]
+}

@@ -15,6 +15,10 @@ Text macros (all defined in numbers.tex; an undefined one prints ?? and a LaTeX 
     \\rank{metric}{method}, \\friedp{metric}          Friedman mean ranks and p-value
     \\abl{dataset}{partition}{variant}{metric}        federated HAFedAD variants
     \\num{name}                                       other scalars (see the end of this file)
+    \\scarce{dataset}{variant}{pct}{mode}{metric}      scarce training data (process partition); metric also alarm
+    \\scarcetest{test}{dataset}{pct}{comparison}{metric}{field}
+                                                     test in fvl (comparison: method or all), cmp (baseline),
+                                                     cons (nocons); field in d, w, l, n, p (Holm), pt ("$p=...$")
 """
 from __future__ import annotations
 
@@ -40,6 +44,8 @@ VARIANTS = {  # ablation.csv name -> (macro key, label)
     "single prototype (M=1)": ("m1", "Single prototype ($M=1$)"),
 }
 ALPHA_SIG = 0.05
+PERIOD = {"swat": 1, "hai": 1, "batadal": 3600}  # sampling period in seconds
+WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
 
 
 def f3(x: float) -> str:
@@ -77,6 +83,8 @@ class Numbers:
             "\\newcommand{\\friedp}[1]{\\hafget{friedp@#1}}",
             "\\newcommand{\\abl}[4]{\\hafget{abl@#1@#2@#3@#4}}",
             "\\newcommand{\\num}[1]{\\hafget{num@#1}}",
+            "\\newcommand{\\scarce}[5]{\\hafget{sc@#1@#2@#3@#4@#5}}",
+            "\\newcommand{\\scarcetest}[6]{\\hafget{sct@#1@#2@#3@#4@#5@#6}}",
             "\\makeatother",
         ]
         return "\n".join(head + ["\\makeatletter"] + self.lines + ["\\makeatother", ""])
@@ -91,6 +99,11 @@ def pvalue(p: float) -> str:
     if pd.isna(p):
         return "--"
     return "$<$0.001" if p < 0.001 else f"{p:.3f}"
+
+
+def ptext(p: float) -> str:
+    """p-value for running text, in math mode."""
+    return "$p<0.001$" if p < 0.001 else f"$p={p:.3f}$"
 
 
 # ---------------------------------------------------------------- main results
@@ -235,6 +248,15 @@ def ablation(abl: pd.DataFrame, nums: Numbers, mode: str = "federated") -> str:
             nums.put(f"abl@{r.dataset}@{r.partition}@{key}@alarm", f3(r["alarm_rate"]))
     idx = a.set_index(["dataset", "partition", "variant"])
     blocks = [b for b in BLOCKS if (b[0], b[1], "full (alpha=0.5, M=sil)") in idx.index]
+    if mode == "federated":
+        tested = [b for b in blocks if (b[0], b[1], "no latent consistency") in idx.index]
+        nums.put("num@nocons@n", WORDS.get(len(tested), str(len(tested))))
+        for metric in ("pa_f1", "auprc"):
+            diff = [idx.loc[(d, q, "no latent consistency"), metric] - idx.loc[(d, q, "full (alpha=0.5, M=sil)"), metric]
+                    for d, q in tested]
+            better = sum(x > 0 for x in diff)
+            nums.put(f"num@nocons@{METRICS[metric]}@better", WORDS.get(better, str(better)))
+            nums.put(f"num@nocons@{METRICS[metric]}@maxabs", f"{max(abs(x) for x in diff):.3f}")
     rows = []
     for metric in LABEL:
         rows.append(f"\\multicolumn{{{len(blocks) + 1}}}{{l}}{{\\textit{{{LABEL[metric]}}}}} \\\\")
@@ -443,10 +465,12 @@ def transfer_numbers(clients: pd.DataFrame, nums: Numbers) -> None:
         nums.put(f"num@transfer@{key}@close", str(int((d.abs() <= 0.05).sum())))
 
 
-def mean_curve(results: Path, dataset: str, partition: str, method: str, tag: str = "") -> pd.Series:
+def mean_curve(results: Path, dataset: str, partition: str, method: str, tag: str = "",
+               seeds: list[int] | None = None) -> pd.Series:
     name = f"{method}-{tag}" if tag else method
-    curves = [pd.read_csv(f).groupby("round").val_loss.mean()
-              for f in sorted((results / dataset / partition / name / "federated").glob("seed*/rounds.csv"))]
+    files = sorted((results / dataset / partition / name / "federated").glob("seed*/rounds.csv"))
+    curves = [pd.read_csv(f).groupby("round").val_loss.mean() for f in files
+              if seeds is None or int(f.parent.name[4:]) in seeds]
     return pd.concat(curves, axis=1).mean(axis=1)
 
 
@@ -461,7 +485,7 @@ def convergence_numbers(results: Path, nums: Numbers, tol: float = 0.05) -> None
             rounds.append(int(outside.index.max()) + 1 if len(outside) else 1)
         settle[method] = max(rounds)
         nums.put(f"num@settle@{method}", str(settle[method]))
-        c40 = mean_curve(results, "swat", "process", method, "r40")
+        c40 = mean_curve(results, "swat", "process", method, "r40", seeds=[0])
         nums.put(f"num@r40loss@{method}", f"{100 * (c40.loc[40] / c40.loc[20] - 1):+.0f}".replace("-", "$-$"))
     nums.put("num@settle@tol", f"{100 * tol:.0f}")
 
@@ -478,6 +502,117 @@ def reinit_numbers(path: Path, nums: Numbers) -> None:
         nums.put(f"num@reinit@{METRICS[m]}@better", str(int((d > 0).sum())))
         for method, v in d.groupby(level="method").mean().items():
             nums.put(f"num@reinit@{METRICS[m]}@{method}", signed(v))
+
+
+# ---------------------------------------------------------------- scarce training data
+def pct_key(pct: float) -> str:
+    return f"{pct:g}"
+
+
+def scarce(sc: pd.DataFrame, tests: pd.DataFrame, nums: Numbers) -> str:
+    """Process partitions trained with a fraction of the normal data: federated PA-F1 and AUPRC of every method
+    and the federated-minus-local AUPRC pooled over the methods."""
+    sc = sc[sc.partition == "process"]
+    tests = tests[tests.partition == "process"]
+    keys = {**METRICS, "alarm_rate": "alarm"}
+    for _, r in sc.iterrows():
+        for m, key in keys.items():
+            nums.put(f"sc@{r.dataset}@{r.variant}@{pct_key(r.pct)}@{r['mode']}@{key}", f3(r[m]))
+    for _, r in sc.drop_duplicates(["dataset", "pct"]).iterrows():
+        hours = r.train_steps * PERIOD[r.dataset] / 3600
+        base = f"num@scarce@{r.dataset}@{pct_key(r.pct)}"
+        nums.put(f"{base}@windows", f"{r.train_windows:,.0f}")
+        nums.put(f"{base}@hours", f"{hours:.1f}")
+        nums.put(f"{base}@days", f"{hours / 24:.0f}")
+    for _, r in tests.iterrows():
+        k = f"sct@{r.test}@{r.dataset}@{pct_key(r.pct)}@{r.comparison}@{METRICS[r.metric]}"
+        nums.put(f"{k}@d", signed(r.mean_diff))
+        nums.put(f"{k}@w", str(int(r.wins)))
+        nums.put(f"{k}@l", str(int(r.losses)))
+        nums.put(f"{k}@n", str(int(r.n_pairs)))
+        nums.put(f"{k}@p", pvalue(r.p_holm))
+        nums.put(f"{k}@pt", ptext(r.p_holm))
+    cons = tests[(tests.test == "cons")]
+    for metric in ("pa_f1", "auprc"):
+        c = cons[cons.metric == metric]
+        if len(c):
+            nums.put(f"num@scarce@cons@{METRICS[metric]}@maxabs", f"{c.mean_diff.abs().max():.3f}")
+    fed = sc[(sc["mode"] == "federated") & sc.variant.isin(METHODS)]
+    for (dataset, pct), b in fed.groupby(["dataset", "pct"]):
+        nums.put(f"num@scarce@{dataset}@{pct_key(pct)}@aucspread", f"{b.auprc.max() - b.auprc.min():.3f}")
+    # HAFedAD against the reconstruction baselines: smallest Holm p over the three metrics per dataset and
+    # fraction, and the largest AUPRC difference at the smallest fraction of every dataset
+    cmp = tests[(tests.test == "cmp") & tests.comparison.isin(["fedanomaly", "lstmae"])]
+    for (dataset, pct), b in cmp.groupby(["dataset", "pct"]):
+        nums.put(f"num@scarce@{dataset}@{pct_key(pct)}@cmp@minp", pvalue(b.p_holm.min()))
+        nums.put(f"num@scarce@{dataset}@{pct_key(pct)}@cmp@nsig", WORDS.get(int((b.p_holm < ALPHA_SIG).sum()), "none"))
+    smallest = cmp[cmp.pct == cmp.groupby("dataset").pct.transform("min")]
+    auc = smallest[smallest.metric == "auprc"]
+    if len(auc):
+        nums.put("num@scarce@cmp@auprc@smallest@maxabs", f"{auc.mean_diff.abs().max():.3f}")
+        nums.put("num@scarce@cmp@auprc@smallest@nsig", WORDS.get(int((auc.p_holm < ALPHA_SIG).sum()), "none"))
+    # data efficiency of the local detectors: AUPRC with all data minus AUPRC with the smallest fraction
+    loc = sc[(sc["mode"] == "local") & sc.variant.isin(METHODS)].set_index(["dataset", "variant", "pct"]).auprc
+    for dataset in loc.index.get_level_values(0).unique():
+        smallest = loc.loc[dataset].index.get_level_values("pct").min()
+        nums.put(f"num@scarce@{dataset}@minpct", pct_key(smallest))
+        drops = {m: loc.loc[(dataset, m, 100.0)] - loc.loc[(dataset, m, smallest)] for m in METHODS}
+        for m, v in drops.items():
+            nums.put(f"num@scarce@{dataset}@drop@{m}", f"{v:.3f}")
+        nums.put(f"num@scarce@{dataset}@maxdrop", f"{max(drops.values()):.3f}")
+    rows = []
+    for dataset in [d for d in ("swat", "hai", "batadal") if d in set(sc.dataset)]:
+        pcts = sorted(sc[sc.dataset == dataset].pct.unique(), reverse=True)
+        for i, pct in enumerate(pcts):
+            b = sc[(sc.dataset == dataset) & (sc.pct == pct) & (sc["mode"] == "federated")].set_index("variant")
+            cells = []
+            for m in ("pa_f1", "auprc"):
+                vals = [b.loc[x, m] if x in b.index else np.nan for x in METHODS]
+                best = np.nanmax(vals)
+                cells += [f"\\textbf{{{v:.3f}}}" if np.isclose(v, best) else f3(v) for v in vals]
+            t = tests[(tests.test == "fvl") & (tests.dataset == dataset) & (tests.pct == pct)
+                      & (tests.comparison == "all") & (tests.metric == "auprc")]
+            if t.empty:
+                fvl = "--"
+            else:
+                r = t.iloc[0]
+                fvl = f"\\textbf{{{signed(r.mean_diff)}}}" if r.p_holm < ALPHA_SIG else signed(r.mean_diff)
+            windows = b.train_windows.iloc[0]
+            first = f"\\multirow{{{len(pcts)}}}{{*}}{{{DATASETS[dataset]}}}" if i == 0 else ""
+            rows.append(f"{first} & {pct_key(pct)}\\% & {windows:,.0f} & " + " & ".join(cells) + f" & {fvl} \\\\")
+        rows.append("\\midrule")
+    header = [" & & & \\multicolumn{4}{c}{Federated PA-$F_1$} & \\multicolumn{4}{c}{Federated AUPRC}"
+              " & Fed.\\ $-$ local \\\\",
+              "\\cmidrule(lr){4-7}\\cmidrule(lr){8-11}",
+              "Dataset & Data & Windows & " + " & ".join(NAMES[m] for m in METHODS) + " & "
+              + " & ".join(NAMES[m] for m in METHODS) + " & AUPRC \\\\"]
+    return tabular("llr" + "c" * 9, header, rows[:-1])
+
+
+def rounds40_numbers(table: pd.DataFrame, tests: pd.DataFrame, ranks: list[dict], nums: Numbers) -> None:
+    """40 against 20 federated rounds: per-block means, pooled paired tests, and Friedman ranks with LSTM-AE
+    replaced by its 40-round runs (\\num{rounds40@...})."""
+    for _, r in table.iterrows():
+        for metric in LABEL:
+            for rounds in ("r20", "r40"):
+                nums.put(f"num@rounds40@{r.dataset}@{r.partition}@{r.method}@{r['mode']}@{METRICS[metric]}@{rounds}",
+                         f3(r[f"{metric}_{rounds}"]))
+    for _, r in tests.iterrows():
+        k = f"num@rounds40@{r.method}@{r['mode']}@{METRICS[r.metric]}"
+        nums.put(f"{k}@d", signed(r.mean_diff))
+        nums.put(f"{k}@w", str(int(r.wins)))
+        nums.put(f"{k}@n", str(int(r.n_pairs)))
+        nums.put(f"{k}@p", pvalue(r.p))
+        nums.put(f"{k}@pt", ptext(r.p))
+    by = {(f["lstmae_rounds"], f["metric"]): f["mean_rank"] for f in ranks}
+    diffs = [abs(by[("r40", m)][k] - by[("r20", m)][k]) for (v, m) in by if v == "r20" for k in by[("r20", m)]]
+    if diffs:
+        nums.put("num@rounds40@rank@maxdiff", f"{max(diffs):.1f}")
+    if ranks:
+        nums.put("num@rounds40@blocks", WORDS.get(ranks[0]["n_blocks"], str(ranks[0]["n_blocks"])))
+    for f in ranks:
+        for method, rk in f["mean_rank"].items():
+            nums.put(f"num@rounds40@rank@{f['lstmae_rounds']}@{METRICS[f['metric']]}@{method}", f"{rk:.2f}")
 
 
 def main() -> None:
@@ -521,6 +656,11 @@ def main() -> None:
     convergence_numbers(args.results, nums)
     reinit_numbers(a / "reinit_check.csv", nums)
     transfer_numbers(clients, nums)
+    if (a / "scarce.csv").exists():
+        files["scarce"] = scarce(pd.read_csv(a / "scarce.csv"), pd.read_csv(a / "scarce_tests.csv"), nums)
+    if (a / "rounds40.csv").exists():
+        rounds40_numbers(pd.read_csv(a / "rounds40.csv"), pd.read_csv(a / "rounds40_tests.csv"),
+                         json.loads((a / "friedman_r40.json").read_text()), nums)
     files["numbers"] = nums.text()
     for name, text in files.items():
         (args.out / f"{name}.tex").write_text(text, encoding="utf-8")

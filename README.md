@@ -103,7 +103,7 @@ The repository supports three levels of reproduction.
 ```bash
 python scripts/summarize.py results --out analysis/all --seeds 0,1,2
 python scripts/make_tables.py --out paper/tables   # LaTeX tables, and numbers.tex with every number quoted in the text
-python scripts/make_figures.py --out paper/figs    # convergence.pdf, sensitivity.pdf
+python scripts/make_figures.py --out paper/figs    # convergence.pdf, sensitivity.pdf, scarce.pdf
 ```
 
 `summarize.py` writes per-configuration means with variability across seeds and across clients reported
@@ -134,6 +134,15 @@ python scripts/summarize.py results_rerun --out analysis_rerun --seeds 0,1,2
 python scripts/run_grid.py configs/swat_main.json --set out_dir=results_rerun       # 72 runs
 python scripts/run_grid.py configs/swat_optional.json --set out_dir=results_rerun   # 4 runs with 40 rounds
 ```
+
+**Additional experiments.** `configs/swat_extra.json`, `configs/hai_extra.json` and `configs/batadal_extra.json`
+train every client of the process partition on a contiguous 1%, 5% or 20% of the normal training period
+(`train_fraction`; seeds 0, 1 and 2 take the chunk from the start, the middle and the end of the period, and
+normalisation and validation data are unchanged), run HAFedAD without latent consistency in the SWaT temporal
+partition, and train LSTM-AE for 40 rounds. Runs with `train_fraction < 1` get the fraction appended to their tag
+(e.g. `f5` for 5%). When these runs exist, `summarize.py` also writes `scarce.csv` and `scarce_tests.csv`
+(the full-data runs are the 100% point) and `rounds40.csv`, `rounds40_tests.csv` and `friedman_r40.json`, from
+which `make_tables.py` writes `scarce.tex` and the corresponding numbers and `make_figures.py` writes `scarce.pdf`.
 
 ## Running experiments
 
