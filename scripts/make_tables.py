@@ -560,6 +560,10 @@ def scarce(sc: pd.DataFrame, tests: pd.DataFrame, nums: Numbers) -> str:
         for m, v in drops.items():
             nums.put(f"num@scarce@{dataset}@drop@{m}", f"{v:.3f}")
         nums.put(f"num@scarce@{dataset}@maxdrop", f"{max(drops.values()):.3f}")
+    nofedex = [loc.loc[(d, m, 100.0)] - loc.loc[(d, m, loc.loc[d].index.get_level_values("pct").min())]
+               for d in loc.index.get_level_values(0).unique() for m in METHODS if m != "fedex"]
+    if nofedex:
+        nums.put("num@scarce@maxdrop@nofedex", f"{max(nofedex):.3f}")
     rows = []
     for dataset in [d for d in ("swat", "hai", "batadal") if d in set(sc.dataset)]:
         pcts = sorted(sc[sc.dataset == dataset].pct.unique(), reverse=True)

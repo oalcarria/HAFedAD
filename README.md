@@ -17,7 +17,7 @@ in federated and local mode, over three seeds.
 | `scripts/` | one experiment, a grid of experiments, aggregation and statistical tests, tables and figures of the paper |
 | `configs/` | the experiment grids of the paper |
 | `notebooks/` | runner for Google Colab, used for the SWaT and HAI runs of the paper |
-| `results/` | raw results of the 166 runs reported in the paper (metrics, loss per round, configuration) |
+| `results/` | raw results of the 417 runs reported in the paper (metrics, loss per round, configuration) |
 | `analysis/` | aggregated results and statistical tests computed from `results/`, and two data analyses |
 | `tests/` | unit tests |
 
