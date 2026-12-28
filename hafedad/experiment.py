@@ -11,6 +11,7 @@ A run whose ``metrics.csv`` exists is skipped, so interrupted grids can be resum
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -61,6 +62,22 @@ class ExperimentConfig:
     threads: int = 0  # CPU threads for torch (0 = default); 1 is fastest for these small models on CPU
     check_reinit: bool = False  # federated only: also evaluate with re-initialised client-specific layers,
     # i.e. the evaluation protocol of the original Flower scripts, to quantify its effect
+    train_fraction: float = 1.0  # structural partitions: train every client on a contiguous chunk with this
+    # fraction of the normal training period (scarce-data experiment); see scarce_range. The fraction is
+    # appended to the tag (e.g. "f5" for 5%), so these runs never share a directory or a summary group with
+    # the runs on the full training data.
+
+    def __post_init__(self):
+        if not 0.0 < self.train_fraction <= 1.0:
+            raise ValueError(f"train_fraction must be in (0, 1], got {self.train_fraction}")
+        # the tag ends with the fraction label exactly when train_fraction < 1 (idempotent when a stored
+        # configuration is reloaded, and kept consistent by dataclasses.replace)
+        parts = [p for p in self.tag.split("-") if p]
+        if parts and re.fullmatch(r"f\d+(\.\d+)?", parts[-1]):
+            parts.pop()
+        if self.train_fraction < 1.0:
+            parts.append(f"f{round(100 * self.train_fraction, 4):g}")
+        self.tag = "-".join(parts)
 
     def run_dir(self) -> Path:
         method = f"{self.method}-{self.tag}" if self.tag else self.method
@@ -114,10 +131,27 @@ def resolve_device(device: str) -> torch.device:
     return torch.device(device)
 
 
+def scarce_range(n_steps: int, fraction: float, seed: int) -> tuple[int, int] | None:
+    """Contiguous chunk with ``fraction`` of the normal training period, the same for every client of the plant.
+
+    Seeds 0, 1 and 2 take the chunk from the start, the middle and the end of the period (seed s uses position
+    s mod 3), so that the three seeds cover different parts of normal operation. Normalisation statistics and the
+    normal validation data are those of the full experiments: only the training windows are restricted.
+    """
+    if fraction >= 1.0:
+        return None
+    n = int(round(fraction * n_steps))
+    start = int(round((seed % 3) / 2 * (n_steps - n)))
+    return start, start + n
+
+
 def _client_sources(cfg, data: DataBundle, clients: list[ClientSpec], win: int, device):
+    chunk = scarce_range(data.n_train_steps, cfg.train_fraction, cfg.seed)
+    if chunk is not None and cfg.partition == "temporal":
+        raise ValueError("train_fraction < 1 is only defined for structural partitions")
     train, val, test = {}, {}, {}
     for c in clients:
-        train[c.name] = WindowSource(data.train, win, cfg.train_stride, device, c.columns, c.train_range)
+        train[c.name] = WindowSource(data.train, win, cfg.train_stride, device, c.columns, c.train_range or chunk)
         if cfg.max_train_windows:
             train[c.name].starts = train[c.name].starts[: cfg.max_train_windows]
             train[c.name].starts_np = train[c.name].starts_np[: cfg.max_train_windows]
